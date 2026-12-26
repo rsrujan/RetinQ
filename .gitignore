@@ -1,0 +1,40 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Credentials
+.env
+.env.*
+!.env.example
+kaggle.json
+
+# Datasets
+/data/raw/
+/data/processed/
+/data/splits/
+
+# Trained model weights
+/models/
+*.pth
+*.pt
+*.onnx
+*.h5
+*.ckpt
+
+# Logs
+/logs/
+*.log
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+
+# Development tools
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
