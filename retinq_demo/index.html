@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetinQ | Research viewer</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1821;color:#e6f3f3;font:16px/1.55 system-ui;margin:auto;padding:5vw;max-width:1100px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #32505e;padding-bottom:20px}
+strong{font-size:26px;color:#7ae7cc}h1{font-size:clamp(28px,5vw,54px);letter-spacing:-.045em;margin:36px 0 0}
+p,small{color:#b6ced7}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:20px}
+section{background:#132833;border-radius:18px;padding:24px}input,button{max-width:100%;font:inherit}button{display:block;margin:20px 0;padding:12px 24px;border:none;border-radius:10px;background:#7ae7cc;color:#10252b;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}
+img{width:100%;max-height:340px;object-fit:contain}img:not([src]){display:none}progress{width:100%;accent-color:#7ae7cc;margin:5px 0 14px}#state{color:#ffd6a0}
+</style>
+<header><strong>RetinQ</strong><span>Research preview</span></header>
+<h1>Explore a fundus image</h1>
+<p>Educational model only. Never use for diagnosis or treatment. Use authorized, de-identified images only. The model may score unrelated images.</p>
+<main><section><h2>Input image</h2><input aria-label="Choose image" id="file" type="file" accept="image/jpeg,image/png">
+<button id="go" disabled>Run model</button><img id="original" alt="Selected image"><p id="state" role="status">Checking server…</p></section>
+<section><h2>Model scores</h2><div id="scores">Select a JPEG or PNG up to 8 MiB.</div>
+<small>Scores are uncalibrated. Grad-CAM shows regions influencing the highest score and cannot confirm lesions.</small>
+<img id="map" alt="Grad-CAM overlay"><p id="details"></p></section></main>
+<script>
+const el=id=>document.getElementById(id), btn=el('go'), file=el('file'), state=el('state')
+let ready=false, url
+function reset(){
+ el('scores').textContent='Waiting for inference'
+ el('details').textContent=''
+ el('map').removeAttribute('src')
+}
+fetch('/health').then(r=>r.json()).then(v=>{
+ ready=v.ready; state.textContent=ready?'Model ready':'Checkpoint missing. Train and restart.'
+ btn.disabled=!ready||!file.files.length
+}).catch(()=>state.textContent='Server unavailable')
+file.onchange=()=>{
+ reset(); if(url)URL.revokeObjectURL(url)
+ el('original').removeAttribute('src')
+ const f=file.files[0];btn.disabled=true
+ if(!f)return
+ if(f.size>8388608){state.textContent='File exceeds 8 MiB';file.value='';return}
+ url=URL.createObjectURL(f);el('original').src=url;btn.disabled=!ready
+ if(ready)state.textContent='Ready to run'
+}
+btn.onclick=async()=>{
+ reset();btn.disabled=file.disabled=true;state.textContent='Running…'
+ try{
+ const response=await fetch('/predict',{method:'POST',body:file.files[0]})
+ const result=await response.json()
+ if(!response.ok)throw Error(result.detail)
+ el('scores').textContent=''
+ result.scores.forEach((s,i)=>{
+ const bar=document.createElement('progress');bar.value=s;bar.max=1
+ bar.setAttribute('aria-label','Grade '+i)
+ el('scores').append('Grade '+i+' · '+(s*100).toFixed(1)+'%',bar)
+ })
+ if(result.overlay)el('map').src='data:image/png;base64,'+result.overlay
+ el('details').textContent=[result.arch,result.mode,result.policy].join(' / ')
+ state.textContent=result.overlay?'Complete':'No positive Grad-CAM signal'
+ }catch(e){state.textContent=e.message}
+ finally{btn.disabled=file.disabled=false}
+}
+</script></html>

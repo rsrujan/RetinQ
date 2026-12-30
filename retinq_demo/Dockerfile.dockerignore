@@ -1,0 +1,8 @@
+**
+!src/
+!src/data/
+!src/data/retina_crop.py
+!retinq_demo/
+!retinq_demo/*.py
+!retinq_demo/index.html
+!retinq_demo/requirements-extra.txt
