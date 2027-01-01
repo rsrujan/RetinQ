@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: retinq-recorded-demo
+    runtime: python
+    plan: free
+    branch: development
+    autoDeployTrigger: "off"
+    buildCommand: python -m pip install -r requirements-render.txt && python check_recorded.py
+    startCommand: python -m retinq_web
+    healthCheckPath: /health
+    envVars:
+      - key: RETINQ_HOST
+        value: "0.0.0.0"
+      - key: RETINQ_UPLOADS
+        value: "0"
+      - key: PYTHON_VERSION
+        value: "3.12.16"
