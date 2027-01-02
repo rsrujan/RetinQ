@@ -1,0 +1,1 @@
+CSP = "default-src 'none'; img-src data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
